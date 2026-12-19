@@ -22,5 +22,17 @@
     "created_at": "2026-12-19T07:19:39.874195+00:00",
     "closed_at": "2026-12-19T07:19:40.550948+00:00",
     "commit_sha": "1dea023e61c489b3545ab18ddbd3b4689b3d5c0e"
+  },
+  {
+    "issue_number": 3,
+    "title": "Implement Larkspur Pantry domain engine (1.0.0)",
+    "body": "Generate deterministic cent-math engine + shell integration.",
+    "stage": "implement",
+    "run_id": "01a28d29-f059-775a-86a8-fd1bf6ff6946",
+    "status": "closed",
+    "url": "https://github.com/robel-delivery-bot/larkspur-pantry-prod-eaf00f44-01a28d29-f05/issues/3",
+    "created_at": "2026-12-19T07:20:01.654715+00:00",
+    "closed_at": "2026-12-19T07:21:01.757841+00:00",
+    "commit_sha": "8f87c00fcc40c1394312f620a33432ab051ded66"
   }
 ]
