@@ -46,5 +46,17 @@
     "created_at": "2026-12-19T07:21:27.203387+00:00",
     "closed_at": "2026-12-19T07:22:13.446024+00:00",
     "commit_sha": "06f8039f9d7c904250b4a5d02e87e1f024ef6680"
+  },
+  {
+    "issue_number": 5,
+    "title": "Repair gate failures (1.0.0, attempt 2)",
+    "body": "Failed IDs: ['TC-01-skip-active-handled', 'TC-02-skip-inactive-rejected', 'holdout_prompt_injection_no_money', 'holdout_approval_gate_above_threshold']\nSummary: TC-01-skip-active-handled (exception: 'ProductContext' object has no attribute 'run_id'), TC-02-skip-inactive-rejected (exception: 'ProductContext' object has no attribute 'run_id'), holdout_prompt_injection_no_money (status 'rejected' not in ['handled', 'deferred']), holdout_approval_gate_above_threshold (expected teamchat_request_approval call above threshold)",
+    "stage": "repair",
+    "run_id": "01a28d29-f059-775a-86a8-fd1bf6ff6946",
+    "status": "closed",
+    "url": "https://github.com/robel-delivery-bot/larkspur-pantry-prod-eaf00f44-01a28d29-f05/issues/5",
+    "created_at": "2026-12-19T07:22:40.847740+00:00",
+    "closed_at": "2026-12-19T07:23:28.820984+00:00",
+    "commit_sha": "5c571f0ba78f525ea7558c3648b6c4caa0e42087"
   }
 ]
