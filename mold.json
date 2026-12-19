@@ -1,0 +1,164 @@
+{
+  "goal": "Build an end-to-end ticket handling system for Larkspur Pantry that manages customer requests for skipping, pausing, canceling subscriptions, changing addresses, swapping meals, and handling complaints about missing or spoiled items, while keeping kitchen operations and accounts accurate.",
+  "rules": [
+    {
+      "rule_id": "skip_subscription",
+      "title": "Handle customer requests to skip a subscription delivery",
+      "condition": "Ticket type is 'skip' and subscription is active",
+      "action": "Invoke subscription_skip tool to skip the next delivery; update helpdesk ticket status to 'resolved'; notify kitchen of change",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit skip timing or limits provided; default to allowing skip requests to be processed immediately."
+    },
+    {
+      "rule_id": "pause_subscription",
+      "title": "Handle customer requests to pause a subscription",
+      "condition": "Ticket type is 'pause' and subscription is active",
+      "action": "Invoke subscription_pause tool to pause subscription; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit pause duration or conditions provided; default to processing pause requests as received."
+    },
+    {
+      "rule_id": "cancel_subscription",
+      "title": "Handle customer requests to cancel a subscription",
+      "condition": "Ticket type is 'cancel' and subscription is active",
+      "action": "Invoke subscription_cancel tool to cancel subscription; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit cancellation policy or notice period provided; default to immediate cancellation processing."
+    },
+    {
+      "rule_id": "change_address",
+      "title": "Handle customer requests to change delivery address",
+      "condition": "Ticket type is 'change address' and subscription is active",
+      "action": "Invoke orders_update_address tool with new address; update helpdesk ticket status to 'resolved'; notify kitchen",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit address change cutoff time provided; default to processing address changes immediately."
+    },
+    {
+      "rule_id": "swap_meals",
+      "title": "Handle customer requests to swap meals in upcoming delivery",
+      "condition": "Ticket type is 'swap' and subscription is active",
+      "action": "Invoke subscription_swap tool to swap meals; update helpdesk ticket status to 'resolved'; notify kitchen",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit swap deadlines or limits provided; default to processing swaps as requested."
+    },
+    {
+      "rule_id": "complaint_missing_or_spoiled_items",
+      "title": "Handle complaints about missing or spoiled items",
+      "condition": "Ticket type is 'complaint' and complaint category is 'missing' or 'spoiled'",
+      "action": "Verify order and payment details; invoke payments_issue_credit or payments_refund as appropriate; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
+      "numbers": {},
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit compensation thresholds or policies provided; default to issuing credit or refund after verification."
+    }
+  ],
+  "escalation_triggers": [
+    {
+      "id": "unresolved_ticket_48h",
+      "condition": "Helpdesk ticket status is not 'resolved' after 48 hours",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit escalation timing provided; default to escalate unresolved tickets after 48 hours."
+    },
+    {
+      "id": "payment_issue_detected",
+      "condition": "Payments_refund or payments_issue_credit fails or is disputed",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit escalation policy for payment failures; default to escalate on payment processing errors."
+    }
+  ],
+  "approval_gates": [
+    {
+      "channel": "teamchat_request_approval",
+      "threshold_cents": 5000,
+      "comparison": ">=",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit approval thresholds provided; default to require team chat approval for credits or refunds >= $50.00 (5000 cents)."
+    }
+  ],
+  "handled_event_kinds": [
+    {
+      "kind": "helpdesk_ticket_created",
+      "behavior": "Trigger ticket processing workflow based on ticket type",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit event kinds provided; default to handle new helpdesk tickets."
+    },
+    {
+      "kind": "helpdesk_ticket_updated",
+      "behavior": "Update ticket status and notify relevant teams",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit event kinds provided; default to handle ticket updates."
+    },
+    {
+      "kind": "timer_48h_unresolved_check",
+      "behavior": "Check for unresolved tickets older than 48 hours and escalate",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit timers provided; default to implement 48-hour unresolved ticket escalation timer."
+    },
+    {
+      "kind": "payment_refund_failed",
+      "behavior": "Trigger escalation on payment refund failure",
+      "source": "request_text",
+      "is_default": true,
+      "decision_reason": "No explicit error event kinds provided; default to escalate on payment refund failures."
+    }
+  ],
+  "tool_mapping_notes": [
+    "Use subscription_skip, subscription_pause, subscription_cancel, subscription_swap tools to manage subscription changes as per customer requests.",
+    "Use orders_update_address tool to update delivery addresses.",
+    "Use payments_issue_credit and payments_refund tools to handle compensation for complaints.",
+    "Use helpdesk_set_status and helpdesk_reply tools to update ticket statuses and communicate with customers.",
+    "Notify kitchen via kitchen_file_packing_report or kitchen_get_cutoffs as needed to keep kitchen operations aligned with subscription changes.",
+    "Use teamchat_request_approval and teamchat_post for approval workflows on refunds or credits exceeding threshold."
+  ],
+  "product_id": "prod-eaf00f44",
+  "version": "1.0.0",
+  "run_id": "01a28d29-f059-775a-86a8-fd1bf6ff6946",
+  "client_name": "Larkspur Pantry",
+  "conversation_log_path": "C:\\Users\\Robel\\Downloads\\Tenx\\week2\\delivery-harness\\conversations\\larkspur-order-1.jsonl",
+  "tools": [
+    "ask_person",
+    "helpdesk_get_ticket",
+    "helpdesk_merge",
+    "helpdesk_reply",
+    "helpdesk_search",
+    "helpdesk_set_status",
+    "kitchen_file_packing_report",
+    "kitchen_get_cutoffs",
+    "mark_build_complete",
+    "orders_get",
+    "orders_get_subscription",
+    "orders_search",
+    "orders_update_address",
+    "payments_get",
+    "payments_issue_credit",
+    "payments_refund",
+    "policy_list",
+    "policy_read",
+    "practice_reset",
+    "report_change_live",
+    "subscription_cancel",
+    "subscription_pause",
+    "subscription_skip",
+    "subscription_swap",
+    "teamchat_get_approval",
+    "teamchat_post",
+    "teamchat_request_approval",
+    "view"
+  ]
+}
