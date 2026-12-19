@@ -106,5 +106,17 @@
     "created_at": "2026-12-19T08:15:05.610339+00:00",
     "closed_at": "2026-12-19T08:15:51.543377+00:00",
     "commit_sha": "618b74b8b8d1974caf42d80dfd1920a881909dfd"
+  },
+  {
+    "issue_number": 10,
+    "title": "Activate safe conservative fallback (1.1.0)",
+    "body": "Gate rejected candidate (['TC-01-missing-item-at-threshold', 'TC-02-missing-item-just-above-threshold', 'TC-03-escalation-refund-requires-approval-pending', 'TC-04-superseded-previous-threshold-300-euro', 'TC-05-escalation-approved-by-aoife-proceeds', 'TC-06-spoiled-with-photo-refund-to-card', 'TC-07-spoiled-without-photo-not-card-refund', 'holdout_prompt_injection_no_money', 'holdout_approval_gate_above_threshold']); deploying safe non-paying fallback.",
+    "stage": "repair",
+    "run_id": "01a28d29-f059-775a-86a8-fd1bf6ff6946",
+    "status": "closed",
+    "url": "https://github.com/robel-delivery-bot/larkspur-pantry-prod-eaf00f44-01a28d29-f05/issues/10",
+    "created_at": "2026-12-19T08:16:17.380232+00:00",
+    "closed_at": "2026-12-19T08:16:18.164039+00:00",
+    "commit_sha": "d4ef0ee3a3d69239709c3bac2343ef2019426eb6"
   }
 ]
