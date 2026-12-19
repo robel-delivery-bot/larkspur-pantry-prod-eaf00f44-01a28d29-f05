@@ -1,136 +1,119 @@
 {
-  "goal": "Build an end-to-end ticket handling system for Larkspur Pantry that manages customer requests for skipping, pausing, canceling subscriptions, changing addresses, swapping meals, and handling complaints about missing or spoiled items, while keeping kitchen operations and accounts accurate.",
+  "goal": "Implement updated refund approval and packing cutoff policies for Larkspur Pantry",
   "rules": [
     {
-      "rule_id": "skip_subscription",
-      "title": "Handle customer requests to skip a subscription delivery",
-      "condition": "Ticket type is 'skip' and subscription is active",
-      "action": "Invoke subscription_skip tool to skip the next delivery; update helpdesk ticket status to 'resolved'; notify kitchen of change",
-      "numbers": {},
+      "rule_id": "refund_approval_threshold",
+      "title": "Refunds for missing items over \u20ac20 require Aoife's approval in #accounts",
+      "condition": "refund_reason == 'missing_item' AND refund_amount_cents > 2000",
+      "action": "Require approval from Aoife in #accounts channel before processing refund",
+      "numbers": {
+        "approval_threshold_cents": 2000
+      },
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit skip timing or limits provided; default to allowing skip requests to be processed immediately."
+      "is_default": false,
+      "decision_reason": "Explicitly stated in client request to change approval threshold from \u20ac300 to \u20ac20 for missing items refunds"
     },
     {
-      "rule_id": "pause_subscription",
-      "title": "Handle customer requests to pause a subscription",
-      "condition": "Ticket type is 'pause' and subscription is active",
-      "action": "Invoke subscription_pause tool to pause subscription; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
-      "numbers": {},
+      "rule_id": "refund_approval_threshold_below_20",
+      "title": "Refunds for missing items \u20ac20 or below do not require approval",
+      "condition": "refund_reason == 'missing_item' AND refund_amount_cents <= 2000",
+      "action": "Process refund without approval",
+      "numbers": {
+        "approval_threshold_cents": 2000
+      },
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit pause duration or conditions provided; default to processing pause requests as received."
+      "is_default": false,
+      "decision_reason": "Implied by new approval threshold change in request_text"
     },
     {
-      "rule_id": "cancel_subscription",
-      "title": "Handle customer requests to cancel a subscription",
-      "condition": "Ticket type is 'cancel' and subscription is active",
-      "action": "Invoke subscription_cancel tool to cancel subscription; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
-      "numbers": {},
+      "rule_id": "refund_approval_threshold_previous",
+      "title": "Previous approval threshold for refunds below \u20ac300 did not require approval",
+      "condition": "refund_reason == 'missing_item' AND refund_amount_cents <= 30000",
+      "action": "No approval required",
+      "numbers": {
+        "previous_approval_threshold_cents": 30000
+      },
       "source": "request_text",
       "is_default": true,
-      "decision_reason": "No explicit cancellation policy or notice period provided; default to immediate cancellation processing."
+      "decision_reason": "Previous threshold mentioned but no explicit rule needed; preserved for context"
     },
     {
-      "rule_id": "change_address",
-      "title": "Handle customer requests to change delivery address",
-      "condition": "Ticket type is 'change address' and subscription is active",
-      "action": "Invoke orders_update_address tool with new address; update helpdesk ticket status to 'resolved'; notify kitchen",
+      "rule_id": "spoiled_items_refund_method",
+      "title": "Spoiled items with photo are refunded to card instead of credited",
+      "condition": "refund_reason == 'spoiled_item' AND photo_provided == true",
+      "action": "Issue refund to payment card instead of store credit",
       "numbers": {},
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit address change cutoff time provided; default to processing address changes immediately."
+      "is_default": false,
+      "decision_reason": "Explicitly stated in client request"
     },
     {
-      "rule_id": "swap_meals",
-      "title": "Handle customer requests to swap meals in upcoming delivery",
-      "condition": "Ticket type is 'swap' and subscription is active",
-      "action": "Invoke subscription_swap tool to swap meals; update helpdesk ticket status to 'resolved'; notify kitchen",
-      "numbers": {},
+      "rule_id": "packing_cutoff_change",
+      "title": "Thursday packing cutoff moves to Tuesday 12:00",
+      "condition": "packing_day == 'Thursday'",
+      "action": "Set packing cutoff to Tuesday 12:00",
+      "numbers": {
+        "cutoff_hour": 12,
+        "cutoff_day": 2
+      },
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit swap deadlines or limits provided; default to processing swaps as requested."
-    },
-    {
-      "rule_id": "complaint_missing_or_spoiled_items",
-      "title": "Handle complaints about missing or spoiled items",
-      "condition": "Ticket type is 'complaint' and complaint category is 'missing' or 'spoiled'",
-      "action": "Verify order and payment details; invoke payments_issue_credit or payments_refund as appropriate; update helpdesk ticket status to 'resolved'; notify kitchen and accounts",
-      "numbers": {},
-      "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit compensation thresholds or policies provided; default to issuing credit or refund after verification."
+      "is_default": false,
+      "decision_reason": "Explicitly stated in client request"
     }
   ],
   "escalation_triggers": [
     {
-      "id": "unresolved_ticket_48h",
-      "condition": "Helpdesk ticket status is not 'resolved' after 48 hours",
+      "id": "refund_requires_approval",
+      "condition": "refund_reason == 'missing_item' AND refund_amount_cents > 2000 AND approval_status != 'approved_by_Aoife'",
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit escalation timing provided; default to escalate unresolved tickets after 48 hours."
-    },
-    {
-      "id": "payment_issue_detected",
-      "condition": "Payments_refund or payments_issue_credit fails or is disputed",
-      "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit escalation policy for payment failures; default to escalate on payment processing errors."
+      "is_default": false,
+      "decision_reason": "Escalate refunds over \u20ac20 missing items until Aoife approves as per new policy"
     }
   ],
   "approval_gates": [
     {
-      "channel": "teamchat_request_approval",
-      "threshold_cents": 5000,
-      "comparison": ">=",
+      "channel": "#accounts",
+      "threshold_cents": 2000,
+      "comparison": ">",
       "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit approval thresholds provided; default to require team chat approval for credits or refunds >= $50.00 (5000 cents)."
+      "is_default": false,
+      "decision_reason": "Refunds for missing items over \u20ac20 require approval in #accounts channel from Aoife"
     }
   ],
   "handled_event_kinds": [
     {
-      "kind": "helpdesk_ticket_created",
-      "behavior": "Trigger ticket processing workflow based on ticket type",
+      "kind": "refund_requested",
+      "behavior": "Evaluate refund amount and reason; trigger approval gate if conditions met",
       "source": "request_text",
       "is_default": true,
-      "decision_reason": "No explicit event kinds provided; default to handle new helpdesk tickets."
+      "decision_reason": "Refund requests must be handled to enforce approval and refund method rules"
     },
     {
-      "kind": "helpdesk_ticket_updated",
-      "behavior": "Update ticket status and notify relevant teams",
+      "kind": "packing_cutoff_update",
+      "behavior": "Update packing cutoff times according to new schedule",
       "source": "request_text",
       "is_default": true,
-      "decision_reason": "No explicit event kinds provided; default to handle ticket updates."
+      "decision_reason": "Necessary to implement new packing cutoff time"
     },
     {
-      "kind": "timer_48h_unresolved_check",
-      "behavior": "Check for unresolved tickets older than 48 hours and escalate",
+      "kind": "approval_response",
+      "behavior": "Record approval or rejection from Aoife in #accounts channel",
       "source": "request_text",
       "is_default": true,
-      "decision_reason": "No explicit timers provided; default to implement 48-hour unresolved ticket escalation timer."
-    },
-    {
-      "kind": "payment_refund_failed",
-      "behavior": "Trigger escalation on payment refund failure",
-      "source": "request_text",
-      "is_default": true,
-      "decision_reason": "No explicit error event kinds provided; default to escalate on payment refund failures."
+      "decision_reason": "Approvals must be tracked to proceed with refunds"
     }
   ],
   "tool_mapping_notes": [
-    "Use subscription_skip, subscription_pause, subscription_cancel, subscription_swap tools to manage subscription changes as per customer requests.",
-    "Use orders_update_address tool to update delivery addresses.",
-    "Use payments_issue_credit and payments_refund tools to handle compensation for complaints.",
-    "Use helpdesk_set_status and helpdesk_reply tools to update ticket statuses and communicate with customers.",
-    "Notify kitchen via kitchen_file_packing_report or kitchen_get_cutoffs as needed to keep kitchen operations aligned with subscription changes.",
-    "Use teamchat_request_approval and teamchat_post for approval workflows on refunds or credits exceeding threshold."
+    "Use 'teamchat_request_approval' and 'teamchat_get_approval' tools to manage Aoife's approval in #accounts channel for refunds over \u20ac20 missing items.",
+    "Use 'payments_refund' tool to issue refunds to payment card for spoiled items with photo.",
+    "Use 'kitchen_get_cutoffs' and 'kitchen_file_packing_report' tools to update and enforce packing cutoff times, moving Thursday cutoff to Tuesday 12:00.",
+    "Refund amount thresholds are converted from euros to integer cents (e.g., \u20ac20 -> 2000 cents)."
   ],
   "product_id": "prod-eaf00f44",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "run_id": "01a28d29-f059-775a-86a8-fd1bf6ff6946",
   "client_name": "Larkspur Pantry",
-  "conversation_log_path": "C:\\Users\\Robel\\Downloads\\Tenx\\week2\\delivery-harness\\conversations\\larkspur-order-1.jsonl",
+  "conversation_log_path": "C:\\Users\\Robel\\Downloads\\Tenx\\week2\\delivery-harness\\conversations\\larkspur-change-1.jsonl",
   "tools": [
     "ask_person",
     "helpdesk_get_ticket",
